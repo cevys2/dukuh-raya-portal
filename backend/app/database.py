@@ -4,6 +4,7 @@ import logging
 
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.config import settings
 
@@ -97,6 +98,62 @@ def ensure_portal_tables() -> None:
                 "Manage apps and access grants from the Portal's Kelola Akses panel.",
                 settings.shipyard_app_url,
             )
+
+    # Sengaja di transaksi sendiri, di luar blok di atas: kalau ALTER TABLE ditolak (izin
+    # DB kurang), yang gagal cuma penguncian ini -- tabelnya tetap terbentuk dan Portal
+    # tetap bisa naik. Kalau ikut satu transaksi, satu izin yang kurang bikin seluruh
+    # aplikasi gagal start.
+    _kunci_akses_ke_users()
+
+
+def _kunci_akses_ke_users() -> None:
+    """Ikat user_app_access.username ke users.username dengan ON DELETE CASCADE.
+
+    Sebelumnya kolom itu VARCHAR polos tanpa foreign key, jadi menghapus seorang user
+    meninggalkan baris hak aksesnya menggantung. Kalau kemudian ada ORANG LAIN didaftarkan
+    dengan username yang sama -- hal yang wajar terjadi, username di sini nama orang --
+    dia langsung mewarisi seluruh akses aplikasi milik pemilik lama, tanpa satu pun tanda
+    di layar Kelola Akses.
+
+    Dibereskan di tingkat constraint, bukan cuma di endpoint hapus user, supaya jalur lain
+    (skrip manual, hapus lewat SQL langsung) ikut terjaga.
+    """
+    try:
+        with engine.begin() as conn:
+            sudah = conn.execute(
+                text("SELECT 1 FROM pg_constraint WHERE conname = 'fk_uaa_username'")
+            ).first()
+            if sudah:
+                return
+
+            # Baris yatim dari sebelum constraint ini ada harus dibuang dulu -- ALTER TABLE
+            # ditolak selama masih ada yang menunjuk ke user yang tidak ada.
+            dibuang = conn.execute(
+                text(
+                    "DELETE FROM user_app_access "
+                    "WHERE username NOT IN (SELECT username FROM users)"
+                )
+            ).rowcount
+            if dibuang:
+                logger.warning(
+                    "Membuang %d baris hak akses milik user yang sudah dihapus.", dibuang
+                )
+
+            conn.execute(
+                text(
+                    "ALTER TABLE user_app_access "
+                    "ADD CONSTRAINT fk_uaa_username FOREIGN KEY (username) "
+                    "REFERENCES users(username) ON DELETE CASCADE ON UPDATE CASCADE"
+                )
+            )
+            logger.info("Foreign key fk_uaa_username terpasang (hak akses ikut terhapus).")
+    except SQLAlchemyError:
+        logger.warning(
+            "Gagal memasang foreign key fk_uaa_username. Hak akses masih dibersihkan lewat "
+            "endpoint hapus user, tapi penghapusan lewat SQL langsung akan meninggalkan "
+            "baris yatim.",
+            exc_info=True,
+        )
 
 
 def ensure_users_table() -> None:

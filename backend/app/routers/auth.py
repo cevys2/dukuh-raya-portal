@@ -1,8 +1,9 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy import text
 
+from app import ratelimit
 from app.auth import authenticate_user, create_access_token, get_current_user, hash_password, require_admin
 from app.database import engine
 from app.schemas.auth import LoginRequest, PasswordChange, TokenResponse, UserCreate, UserOut
@@ -11,10 +12,24 @@ router = APIRouter(prefix="/auth", tags=["auth"])
 
 
 @router.post("/login", response_model=TokenResponse)
-def login(body: LoginRequest):
+def login(body: LoginRequest, request: Request):
+    ip = ratelimit.alamat(request)
+    tunggu = ratelimit.cek(body.username, ip)
+    if tunggu:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Terlalu banyak percobaan login. Coba lagi dalam {tunggu // 60 + 1} menit.",
+            headers={"Retry-After": str(tunggu)},
+        )
+
     user = authenticate_user(body.username, body.password)
     if not user:
+        ratelimit.catat_gagal(body.username, ip)
+        # Pesannya sengaja sama untuk username salah dan password salah -- membedakannya
+        # memberi tahu penyerang username mana yang benar-benar ada.
         raise HTTPException(status_code=401, detail="Username atau password salah")
+
+    ratelimit.hapus(user["username"], ip)
     token = create_access_token(user["username"], user["role"])
     return TokenResponse(
         access_token=token,
@@ -64,6 +79,11 @@ def delete_user(username: str, admin: Annotated[dict, Depends(require_admin)]):
     if username == admin["username"]:
         raise HTTPException(status_code=400, detail="Tidak bisa hapus akun sendiri")
     with engine.begin() as conn:
+        # Hak akses aplikasi ikut dicabut. Foreign key ON DELETE CASCADE di
+        # ensure_portal_tables() sebenarnya sudah menjamin ini, tapi kalau constraint-nya
+        # gagal terpasang (mis. izin DB kurang) baris ini yang menahan: username yang sama
+        # didaftarkan lagi nanti tidak boleh mewarisi akses pemilik lamanya.
+        conn.execute(text("DELETE FROM user_app_access WHERE username = :u"), {"u": username})
         conn.execute(text("DELETE FROM users WHERE username = :u"), {"u": username})
     return {"ok": True}
 
