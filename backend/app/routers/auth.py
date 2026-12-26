@@ -30,7 +30,7 @@ def login(body: LoginRequest, request: Request):
         raise HTTPException(status_code=401, detail="Username atau password salah")
 
     ratelimit.hapus(user["username"], ip)
-    token = create_access_token(user["username"], user["role"])
+    token = create_access_token(user["username"], user["role"], user["password_hash"])
     return TokenResponse(
         access_token=token,
         username=user["username"],

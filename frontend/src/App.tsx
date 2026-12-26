@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  SESSION_EXPIRED_EVENT, getStoredAuth, isAllowedRedirect, isTokenExpired, setStoredAuth, touchSession, type AuthUser,
+  api, SESSION_EXPIRED_EVENT, getStoredAuth, isAllowedRedirect, isTokenExpired, setStoredAuth, touchSession, type AuthUser,
 } from "./lib/api";
 import LoginPage from "./pages/LoginPage";
 import DashboardPage from "./pages/DashboardPage";
@@ -26,6 +26,7 @@ export default function App() {
   // Read once on mount - the hand-off below strips nothing from the URL, but a
   // logout would otherwise re-arm it against a stale target.
   const [redirectTarget] = useState(getRedirectTarget);
+  const [handOffError, setHandOffError] = useState("");
   const handingOff = Boolean(auth && redirectTarget);
 
   // The hand-off lives here rather than in onLogin because an already-signed-in
@@ -33,7 +34,21 @@ export default function App() {
   // ?redirect= would be silently dropped, stranding them on the dashboard.
   useEffect(() => {
     if (!auth || !redirectTarget) return;
-    window.location.replace(`${redirectTarget}#token=${encodeURIComponent(auth.token)}`);
+    let cancelled = false;
+    // Tanya server dulu. Aplikasi lain melempar balik ke sini kalau tokennya ditolak; kalau
+    // token yang sama langsung diteruskan lagi, layarnya bolak-balik tanpa henti. Yang ditolak
+    // server memunculkan form login lewat SESSION_EXPIRED_EVENT.
+    api
+      .me(auth.token)
+      .then(() => {
+        if (!cancelled) window.location.replace(`${redirectTarget}#token=${encodeURIComponent(auth.token)}`);
+      })
+      .catch((e) => {
+        if (!cancelled) setHandOffError(e instanceof Error ? e.message : "Gagal membuka aplikasi");
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [auth, redirectTarget]);
 
   useEffect(() => {
@@ -75,7 +90,7 @@ export default function App() {
 
   // Navigation is already under way - showing the dashboard would just flash.
   if (handingOff) {
-    return null;
+    return handOffError ? <p role="alert" className="note note-error m-6">{handOffError}</p> : null;
   }
 
   return <DashboardPage auth={auth} onLogout={onLogout} />;
