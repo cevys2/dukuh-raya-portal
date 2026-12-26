@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { LogIn } from "lucide-react";
 import { api, type AuthUser } from "../lib/api";
+import DockScene from "../components/DockScene";
 import logoFull from "../assets/logo-full.png";
 
-type Props = { onLogin: (user: AuthUser) => void };
+type Props = { onLogin: (user: AuthUser) => void; notice?: string };
 
-export default function LoginPage({ onLogin }: Props) {
+export default function LoginPage({ onLogin, notice }: Props) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -30,39 +30,53 @@ export default function LoginPage({ onLogin }: Props) {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4" style={{ background: "var(--surface)" }}>
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-10 shadow-xl">
-        <div className="mb-8 text-center">
-          <img src={logoFull} alt="PT Dukuh Raya Shipyard" className="mx-auto mb-4 h-14 w-auto" />
-          <p className="text-sm font-medium text-slate-500">Portal - Akses semua aplikasi internal</p>
-        </div>
-        <form onSubmit={submit} className="space-y-4">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Username</label>
-            <input
-              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none ring-blue-500 focus:ring-2"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              autoComplete="username"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-sm font-medium text-slate-700">Password</label>
-            <input
-              type="password"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none ring-blue-500 focus:ring-2"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-            />
-          </div>
-          {error && <p className="text-sm font-medium text-red-600">{error}</p>}
-          <button type="submit" disabled={loading} className="btn btn-primary btn-md w-full justify-center py-3 text-sm">
-            <LogIn size={15} />
-            {loading ? "Memproses..." : "Masuk ke Portal"}
-          </button>
-        </form>
+    <div className="login">
+      <div className="login-scene">
+        <p className="login-headline font-display">Satu kali masuk untuk semua aplikasi Dukuh Raya</p>
+        <DockScene />
       </div>
+
+      <main className="login-form">
+        <div className="w-full max-w-sm">
+          <img src={logoFull} alt="PT Dukuh Raya Shipyard" className="mb-8 h-12 w-auto sm:h-14" />
+          <h1 className="font-display mb-6 text-2xl font-semibold" style={{ color: "var(--ink)" }}>
+            Masuk ke Portal
+          </h1>
+          {notice && !error && <p role="status" className="note note-info mb-5">{notice}</p>}
+          <form onSubmit={submit} className="space-y-5">
+            <div>
+              <label htmlFor="username" className="field-label">Username</label>
+              <input
+                id="username"
+                className="field"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                required
+              />
+            </div>
+            <div>
+              <label htmlFor="password" className="field-label">Password</label>
+              <input
+                id="password"
+                type="password"
+                className="field"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                required
+              />
+            </div>
+            {error && <p role="alert" className="note note-error">{error}</p>}
+            <button type="submit" disabled={loading} className="btn btn-primary btn-lg w-full justify-center">
+              {loading ? "Memproses..." : "Masuk"}
+            </button>
+          </form>
+          <p className="mt-6 text-sm text-slate-600">Lupa password? Minta admin untuk menggantinya.</p>
+        </div>
+      </main>
     </div>
   );
 }
