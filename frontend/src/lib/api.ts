@@ -45,6 +45,17 @@ export type AccessGrant = {
   role: string;
 };
 
+/** Token Portal berlaku 8 jam. Token yang sudah lewat ditolak server, jadi jangan dipakai lagi. */
+export function isTokenExpired(token: string): boolean {
+  try {
+    const body = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const { exp } = JSON.parse(atob(body)) as { exp?: number };
+    return typeof exp === "number" && exp * 1000 <= Date.now();
+  } catch {
+    return true;
+  }
+}
+
 export function getStoredAuth(): AuthUser | null {
   const raw = localStorage.getItem("portal_auth");
   const lastSeenRaw = localStorage.getItem("portal_auth_last_seen");
@@ -56,7 +67,10 @@ export function getStoredAuth(): AuthUser | null {
     return null;
   }
   try {
-    return JSON.parse(raw) as AuthUser;
+    const user = JSON.parse(raw) as AuthUser;
+    if (!isTokenExpired(user.token)) return user;
+    setStoredAuth(null);
+    return null;
   } catch {
     return null;
   }
@@ -78,6 +92,9 @@ export function touchSession() {
   }
 }
 
+/** Dikirim waktu server menolak token, supaya App kembali ke halaman login. */
+export const SESSION_EXPIRED_EVENT = "portal:session-expired";
+
 async function request<T>(
   base: string,
   path: string,
@@ -90,8 +107,15 @@ async function request<T>(
   }
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
-  const res = await fetch(`${base}${path}`, { ...options, headers });
+  let res: Response;
+  try {
+    res = await fetch(`${base}${path}`, { ...options, headers });
+  } catch {
+    throw new Error("Server tidak bisa dihubungi. Periksa internetmu, lalu coba lagi.");
+  }
   if (!res.ok) {
+    if (res.status === 401 && token) window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT));
+    if (res.status >= 500) throw new Error("Server sedang bermasalah. Coba lagi sebentar.");
     const err = await res.json().catch(() => ({ detail: res.statusText }));
     throw new Error(typeof err.detail === "string" ? err.detail : JSON.stringify(err.detail));
   }

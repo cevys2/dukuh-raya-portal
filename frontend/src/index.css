@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
 
 :root {
@@ -14,52 +14,174 @@
 body {
   @apply text-slate-900 antialiased;
   background: var(--surface);
-  font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
 }
 
-.font-display {
+.font-display,
+.page-title,
+.section-title {
   font-family: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
 }
 
-.btn {
-  @apply inline-flex items-center gap-1.5 rounded-lg text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40;
+.page-title {
+  @apply text-3xl font-semibold;
+  color: var(--ink);
+  letter-spacing: -0.02em;
 }
-.btn-sm {
-  @apply px-2.5 py-1.5;
+.section-title {
+  @apply text-xl font-semibold;
+  color: var(--ink);
+}
+
+/* Satu aturan fokus untuk semua yang bisa di-Tab, sama seperti Katalog Harga. */
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--marine);
+  outline-offset: 2px;
+}
+
+/* Tombol: tinggi minimal 44px supaya gampang ditekan di HP. */
+.btn {
+  @apply inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
 }
 .btn-md {
-  @apply px-3.5 py-2;
+  @apply px-3.5;
+}
+.btn-lg {
+  @apply min-h-12 px-5 text-base;
 }
 .btn-primary {
   background: var(--marine);
-  @apply text-white hover:brightness-110;
+  @apply text-white;
 }
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled) {
   background: var(--marine-dark);
 }
 .btn-secondary {
   @apply border border-slate-300 bg-white text-slate-700 hover:bg-slate-50;
 }
 .btn-ghost {
-  @apply text-slate-600 hover:bg-slate-100;
+  @apply text-slate-700 hover:bg-slate-100;
 }
-.btn-accent {
-  background: var(--brass);
-  @apply text-white hover:brightness-105;
+.btn-ghost-danger {
+  @apply text-red-700 hover:bg-red-50;
+}
+.btn-danger-solid {
+  @apply bg-red-700 text-white hover:bg-red-800;
 }
 
-/* App card on the Portal dashboard grid */
+.tab {
+  @apply min-h-11 cursor-pointer border-b-2 border-transparent text-sm font-semibold text-slate-600 hover:text-slate-900 sm:min-h-16;
+}
+.tab[aria-current="page"] {
+  border-color: var(--brass);
+  color: var(--ink);
+}
+
+/* 16px di kolom isian: di bawah itu iPhone memperbesar halaman sendiri. */
+.field {
+  @apply block min-h-11 w-full rounded-lg border border-slate-400 bg-white px-3 text-base font-normal text-slate-900;
+}
+.field-label {
+  @apply block text-sm font-medium text-slate-700;
+}
+.login .field-label {
+  @apply mb-1.5;
+}
+.check {
+  @apply inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm text-slate-800;
+}
+.check input {
+  @apply h-5 w-5;
+  accent-color: var(--marine);
+}
+
+.note {
+  @apply rounded-lg border px-4 py-3 text-sm;
+}
+.note-info {
+  @apply border-slate-300 bg-white text-slate-700;
+}
+.note-ok {
+  @apply border-emerald-300 bg-emerald-50 text-emerald-900;
+}
+.note-error {
+  @apply border-red-300 bg-red-50 text-red-800;
+}
+
+.list {
+  @apply overflow-hidden rounded-xl border bg-white;
+  border-color: var(--card-border);
+}
+.list-row {
+  @apply px-4 py-3 sm:px-5;
+}
+.list-row + .list-row {
+  border-top: 1px solid var(--card-border);
+}
+
+.dialog {
+  @apply m-auto w-[calc(100%-2rem)] max-w-md rounded-xl bg-white p-6;
+}
+.dialog::backdrop {
+  background: rgb(11 31 51 / 0.5);
+}
+
+/* Kartu aplikasi */
 .app-card {
-  @apply flex flex-col gap-3 rounded-2xl border bg-white p-6 text-left transition-all;
+  @apply flex items-center gap-4 rounded-xl border bg-white p-5 transition-colors;
   border-color: var(--card-border);
 }
 .app-card:hover {
   border-color: var(--marine);
-  box-shadow: 0 8px 24px -12px rgba(11, 31, 51, 0.25);
-  transform: translateY(-2px);
 }
 .app-card-icon {
-  @apply flex h-11 w-11 items-center justify-center rounded-xl;
-  background: color-mix(in srgb, var(--marine) 10%, white);
-  color: var(--marine);
+  @apply flex h-14 w-14 shrink-0 items-center justify-center rounded-lg text-white;
+  background: var(--marine);
+}
+
+/* Login: gambar dock di kiri, formulir di kanan. Di HP gambarnya jadi pita di atas. */
+.login {
+  @apply grid min-h-screen bg-white lg:grid-cols-[1.2fr_1fr];
+  grid-template-rows: auto 1fr;
+}
+.login-scene {
+  @apply flex flex-col justify-end overflow-hidden pt-4 lg:row-span-2 lg:pt-0;
+  background: linear-gradient(var(--ink) 60%, var(--marine-dark) 60%);
+}
+.login-headline {
+  @apply hidden max-w-xl text-balance px-12 text-4xl font-semibold leading-tight text-white lg:mb-auto lg:block lg:pt-16;
+  letter-spacing: -0.02em;
+}
+.login-form {
+  @apply flex justify-center px-6 py-8 lg:row-span-2 lg:items-center;
+}
+
+/* Dock: air naik dengan laju tetap; kapal diam di ganjal sampai airnya cukup dalam (43%),
+   lalu ikut naik. Kedua angka itu berpasangan -- mengubah satu membuat kapal melayang. */
+.dock {
+  @apply block w-full;
+  background: var(--ink);
+}
+.dock-water {
+  animation: dock-fill 5s linear both;
+}
+.dock-ship {
+  animation: dock-float 5s linear both;
+}
+@keyframes dock-fill {
+  from { transform: translateY(116px); }
+}
+@keyframes dock-float {
+  0%, 43% { transform: translateY(66px); }
+}
+@media (min-width: 64rem) {
+  .dock {
+    @apply mb-16;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock-water,
+  .dock-ship {
+    animation: none;
+  }
 }
