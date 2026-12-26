@@ -130,6 +130,9 @@ export const api = {
       { method: "POST", body: JSON.stringify({ username, password }) },
     );
   },
+  me(token: string) {
+    return request<{ username: string; role: string }>(PORTAL_API_BASE, "/auth/me", {}, token);
+  },
   myApps(token: string) {
     return request<PortalApp[]>(PORTAL_API_BASE, "/apps/me", {}, token);
   },
