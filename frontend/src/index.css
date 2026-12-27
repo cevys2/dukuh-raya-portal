@@ -145,7 +145,7 @@ body {
   grid-template-rows: auto 1fr;
 }
 .login-scene {
-  @apply relative h-[calc(37.5vw+1rem)] lg:row-span-2 lg:h-auto;
+  @apply relative h-[max(37.5vw+1rem,41.5vw)] lg:row-span-2 lg:h-auto;
 }
 .login-stage {
   @apply absolute inset-0 flex flex-col justify-end overflow-hidden;
@@ -165,17 +165,12 @@ body {
   @apply relative w-full shrink-0 lg:mb-16;
   transform-origin: 0 0;
 }
-/* Tanah di bawah dock, ikut ke mana pun gambarnya bergeser. */
-.dock-frame::after {
-  content: "";
-  @apply absolute inset-x-0 top-full -mt-px h-screen;
-  background: var(--marine-dark);
-}
+/* Tanah, bukit, dan dereknya digambar melewati tepi viewBox. */
 .dock {
-  @apply block w-full;
-  background: var(--ink);
+  @apply block w-full overflow-visible;
 }
-.dock-wake {
+.dock-wake,
+.dock-ripple {
   opacity: 0;
 }
 .dock-water {
@@ -190,81 +185,143 @@ body {
 @keyframes dock-float {
   0%, 43% { transform: translateY(66px); }
 }
-/* Login berhasil, satu adegan ~2,4 detik (WELCOME_MS di LoginPage.tsx -- ubah bersamaan):
-     0    gambar dock melebar selayar penuh (expandScene di LoginPage.tsx)
-     400  tangan juru dock masuk dan mengacungkan jempol
-     900  pintu dock turun, kapal berangkat
-     1950 tangan turun, layar memudar ke halaman berikutnya */
+/* Login berhasil, satu adegan 2,2 detik (WELCOME_MS di LoginPage.tsx -- ubah bersamaan):
+     0     gambar dock melebar selayar penuh (expandScene di LoginPage.tsx), salamnya menyusul
+     400   tangan masuk: lengan, lalu pergelangan, lalu jempol
+     850   lengan menghentak turun, pintu dock ikut turun
+     960   kapal mundur sedikit, lalu berangkat; tangan mengikutinya
+     1760  tangan turun
+     1980  layar memudar ke halaman berikutnya */
+.login-leaving {
+  background: var(--surface);
+  transition: background-color 0s 550ms;
+}
 .login-leaving .login-stage {
   @apply fixed z-10;
-  animation: fade-out 350ms 2000ms ease-in both;
+  animation: fade-out 220ms 1980ms ease-in both;
 }
 .login-leaving .login-headline {
-  @apply invisible;
+  animation: fade-out 160ms ease-out both;
 }
 .login-leaving .login-form {
   visibility: hidden;
   transition: visibility 0s 550ms;
 }
+/* Digeser sedikit ke kanan di layar lebar supaya tangannya tidak menutupi buritan. Di HP
+   diperbesar secukupnya: pintu dock di kanan harus tetap kelihatan waktu turun. */
 .login-leaving .dock-frame {
-  @apply -ml-[15%] mb-[42vh] w-[130%] lg:mb-16 lg:ml-0 lg:w-full;
+  @apply -ml-[11%] mb-[36dvh] w-[122%] lg:mb-16 lg:ml-[6%] lg:w-[96%];
+}
+/* Di HP tegak dereknya terpotong tepi layar, jadi tinggal potongan garis yang aneh. */
+@media (orientation: portrait) and (width < 64rem) {
+  .login-leaving .dock-crane {
+    opacity: 0;
+    transition: opacity 300ms;
+  }
 }
 .login-welcome {
   /* Di tengah langit di atas kapal, berapa pun tinggi layarnya. */
-  top: max(0.5rem, calc(29vh - 22.5vw - 2.5rem));
-  @apply absolute left-6 right-6 z-10 text-3xl font-semibold leading-tight text-white lg:left-12 lg:right-auto lg:top-10 lg:text-4xl;
-  letter-spacing: -0.02em;
-  animation: welcome-in 450ms 450ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-/* HP direbahkan: langitnya sempit, jadi dock-nya tidak dinaikkan dan tidak dibesarkan. */
-@media (orientation: landscape) and (width < 64rem) {
-  .login-leaving .dock-frame {
-    @apply mb-0 ml-0 w-full;
-  }
+  top: max(0.5rem, calc(32dvh - 21vw - 2.75rem));
+  @apply absolute left-6 right-6 z-10 text-xl font-medium leading-tight lg:left-12 lg:right-auto lg:top-10;
+  color: #9cc7ea;
+  animation:
+    welcome-in 360ms 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both,
+    fade-out 140ms 1940ms ease-in forwards;
 }
 .login-welcome span {
-  @apply block break-words;
+  @apply mt-1 block break-words font-semibold text-white;
+  font-size: clamp(2.5rem, 4.5vw, 4.25rem);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
-.dock-depart .dock-gate {
-  animation: dock-open 400ms 900ms cubic-bezier(0.5, 0, 0.7, 0.4) both;
-}
-.dock-depart .dock-sail {
-  animation: dock-sail 1250ms 1050ms cubic-bezier(0.55, 0, 0.85, 0.65) both;
-}
-.dock-depart .dock-wake {
-  animation: wake-in 500ms 1300ms ease-out both;
+.login-welcome .is-long {
+  font-size: clamp(1.5rem, 2.6vw, 2.5rem);
 }
 
-/* Tangan: porosnya di siku, di luar gambar sebelah kiri. */
+/* Kapal: mundur sedikit, haluan terangkat waktu mesinnya menarik, lalu melaju. */
+.dock-depart .dock-sail {
+  animation: dock-sail 1200ms 960ms both;
+}
+.dock-depart .dock-pitch {
+  transform-origin: 380px 150px;
+  animation: dock-pitch 1200ms 960ms ease-in-out both;
+}
+.dock-depart .dock-wake {
+  transform-origin: 150px 145px;
+  animation: wake-in 900ms 1180ms ease-out both;
+}
+.dock-depart .dock-gate {
+  animation: dock-open 300ms 850ms cubic-bezier(0.55, 0, 0.9, 0.45) both;
+}
+.dock-depart .dock-ripple {
+  transform-origin: 708px 146px;
+  animation: ripple 420ms 1030ms ease-out;
+}
+
+/* Tangan: porosnya di siku, di luar layar sebelah kiri. Di layar lebar ukurannya mengikuti
+   lebar layar seperti dock-nya, supaya letak jempol terhadap air selalu sama. */
 .hand {
-  @apply absolute bottom-[9vh] left-[24vw] h-[24vh] overflow-visible lg:bottom-[7vh] lg:left-[9vw] lg:h-[38vh];
+  @apply absolute bottom-[6dvh] left-[20vw] h-[31dvh] overflow-visible lg:bottom-[calc(4rem+0.5vw)] lg:left-[1.5vw] lg:h-[22vw];
 }
 .hand-arm {
   transform-origin: -330px 260px;
   animation:
     hand-swing 620ms 400ms both,
-    hand-lower 400ms 1950ms ease-in forwards;
+    hand-follow 740ms 1020ms ease-in-out forwards,
+    hand-lower 340ms 1760ms forwards;
+}
+.hand-wrist {
+  transform-origin: 80px 190px;
+  animation: wrist-whip 620ms 430ms ease-in-out both;
 }
 .hand-thumb {
-  transform-origin: 170px 170px;
-  animation: thumb-up 420ms 520ms both;
+  transform-origin: 104px 150px;
+  animation: thumb-up 420ms 540ms both;
 }
 .hand-finger {
   transform-origin: 200px 0;
   animation: finger-curl 200ms ease-out both;
 }
+/* HP direbahkan: layarnya pendek, jadi susunannya mengikuti lebar seperti di laptop. */
+@media (orientation: landscape) and (width < 64rem) {
+  .login-leaving .dock-frame {
+    @apply mb-0 ml-[6%] w-[96%];
+  }
+  .hand {
+    @apply bottom-[0.5vw] left-[1.5vw] h-[22vw];
+  }
+  .login-welcome {
+    @apply top-2 text-base;
+  }
+  .login-welcome span,
+  .login-welcome .is-long {
+    font-size: 1.75rem;
+  }
+}
 @keyframes hand-swing {
-  0% { transform: rotate(58deg); animation-timing-function: cubic-bezier(0.3, 0.2, 0.4, 1); }
+  /* Disembunyikan sampai gilirannya: di layar tertentu ujung lengannya masih kelihatan. */
+  0% { visibility: hidden; transform: rotate(58deg); animation-timing-function: cubic-bezier(0.3, 0.2, 0.4, 1); }
   48% { transform: rotate(-7deg); animation-timing-function: ease-in-out; }
-  74% { transform: rotate(2deg); animation-timing-function: ease-in-out; }
+  72% { transform: rotate(4deg); animation-timing-function: ease-in-out; }
   100% { transform: none; }
 }
+@keyframes hand-follow {
+  to { transform: rotate(-3deg); }
+}
 @keyframes hand-lower {
-  to { transform: rotate(50deg); }
+  0% { animation-timing-function: ease-out; }
+  22% { transform: rotate(-6deg); animation-timing-function: ease-in; }
+  100% { transform: rotate(58deg); }
+}
+@keyframes wrist-whip {
+  0%, 30% { transform: rotate(16deg); }
+  55% { transform: rotate(-9deg); }
+  78% { transform: rotate(4deg); }
+  100% { transform: none; }
 }
 @keyframes thumb-up {
   0% { transform: rotate(62deg) scale(0.75); animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1); }
-  60% { transform: rotate(-9deg); animation-timing-function: ease-in-out; }
+  60% { transform: rotate(-9deg) scale(0.96, 1.07); animation-timing-function: ease-in-out; }
   100% { transform: none; }
 }
 @keyframes finger-curl {
@@ -274,36 +331,60 @@ body {
   from { opacity: 0; transform: translateY(16px); }
 }
 @keyframes wake-in {
-  from { opacity: 0; }
-  to { opacity: 0.8; }
+  from { opacity: 0; transform: scaleX(0.2); }
+  35% { opacity: 0.9; }
+  to { opacity: 0.9; transform: scaleX(1.5); }
+}
+@keyframes ripple {
+  from { opacity: 1; transform: scaleX(0.2); }
+  to { opacity: 0; transform: scaleX(1.5); }
 }
 .page-enter {
-  animation: fade-in 450ms ease-out backwards;
+  animation: page-in 280ms ease-out backwards;
 }
 @keyframes dock-open {
-  to { transform: translateY(165px); }
+  to { transform: translateY(168px); }
 }
 @keyframes dock-sail {
-  to { transform: translateX(700px); }
+  0% { animation-timing-function: ease-in-out; }
+  12% { transform: translateX(-8px); animation-timing-function: cubic-bezier(0.45, 0, 0.8, 0.6); }
+  100% { transform: translateX(720px); }
+}
+@keyframes dock-pitch {
+  12% { transform: rotate(0.5deg); }
+  38% { transform: rotate(-1.5deg); }
+  70% { transform: rotate(-0.6deg); }
+  100% { transform: rotate(-1deg); }
 }
 @keyframes fade-out {
   to { opacity: 0; }
 }
-@keyframes fade-in {
-  from { opacity: 0; }
+@keyframes page-in {
+  /* Dari atas, bukan dari bawah: yang turun melewati layar memunculkan scrollbar sekejap. */
+  from { opacity: 0; transform: translateY(-8px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .dock-water,
   .dock-ship,
   .dock-depart .dock-gate,
   .dock-depart .dock-sail,
+  .dock-depart .dock-pitch,
   .dock-depart .dock-wake,
+  .dock-depart .dock-ripple,
   .login-leaving .login-stage,
+  .login-leaving .login-headline,
   .login-welcome,
   .hand-arm,
+  .hand-wrist,
   .hand-thumb,
   .hand-finger,
   .page-enter {
     animation: none;
+  }
+  .login-leaving .login-headline {
+    @apply invisible;
+  }
+  .login-leaving .dock-crane {
+    transition: none;
   }
 }

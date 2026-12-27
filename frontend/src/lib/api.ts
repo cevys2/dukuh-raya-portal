@@ -182,3 +182,17 @@ export const api = {
     );
   },
 };
+
+// Daftar aplikasi diambil selagi animasi sesudah login berjalan, supaya halaman utamanya
+// langsung terisi. Dipakai sekali; kalau gagal, halaman utama mengambilnya lagi sendiri.
+let prefetched: { token: string; apps: Promise<PortalApp[] | null> } | null = null;
+
+export function prefetchApps(token: string) {
+  prefetched = { token, apps: api.myApps(token).catch(() => null) };
+}
+
+export async function loadApps(token: string): Promise<PortalApp[]> {
+  const early = prefetched?.token === token ? prefetched.apps : null;
+  prefetched = null;
+  return (await early) ?? api.myApps(token);
+}

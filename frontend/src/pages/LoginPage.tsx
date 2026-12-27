@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { api, type AuthUser, setStoredAuth } from "../lib/api";
+import { api, type AuthUser, prefetchApps, setStoredAuth } from "../lib/api";
 import DockScene from "../components/DockScene";
 import ThumbsUpHand from "../components/ThumbsUpHand";
 import logoFull from "../assets/logo-full.png";
@@ -8,7 +8,7 @@ type Props = { onLogin: (user: AuthUser) => void; notice?: string };
 
 // Lama adegan sesudah login, sedikit lebih lama dari gerak terakhirnya di index.css (.login-leaving).
 // Dibuat pendek: orang login beberapa kali sehari, jadi tidak boleh terasa menunggu.
-const WELCOME_MS = 2450;
+const WELCOME_MS = 2250;
 const WELCOME_REDUCED_MS = 900;
 
 // Melebarkan gambar dock dari tempatnya di halaman login jadi selayar penuh, dalam satu gerakan
@@ -19,8 +19,9 @@ const EXPAND = { duration: 550, easing: "cubic-bezier(0.6, 0, 0.2, 1)" };
 function expandScene(stage: HTMLElement, from: { stage: DOMRect; dock: DOMRect }) {
   const dock = stage.querySelector<HTMLElement>(".dock-frame")!;
   const to = dock.getBoundingClientRect();
-  const right = Math.max(0, window.innerWidth - from.stage.right);
-  const bottom = Math.max(0, window.innerHeight - from.stage.bottom);
+  const full = stage.getBoundingClientRect();
+  const right = Math.max(0, full.right - from.stage.right);
+  const bottom = Math.max(0, full.bottom - from.stage.bottom);
   stage.animate([{ clipPath: `inset(0 ${right}px ${bottom}px 0)` }, { clipPath: "inset(0 0 0 0)" }], EXPAND);
   dock.animate(
     [
@@ -31,6 +32,13 @@ function expandScene(stage: HTMLElement, from: { stage: DOMRect; dock: DOMRect }
     ],
     EXPAND,
   );
+}
+
+// HP yang lambat bisa baru mulai menggambar sesudah jamnya jalan. Tunggu layarnya benar-benar
+// selesai memudar, tapi jangan sampai menahan orang kalau animasinya macet.
+function fadeDone(stage: HTMLElement | null) {
+  const running = stage?.getAnimations().map((a) => a.finished) ?? [];
+  return Promise.race([Promise.allSettled(running), new Promise((r) => setTimeout(r, 800))]);
 }
 
 export default function LoginPage({ onLogin, notice }: Props) {
@@ -54,10 +62,10 @@ export default function LoginPage({ onLogin, notice }: Props) {
       const res = await api.login(username, password);
       // Tutup keyboard HP supaya gambar dan jempolnya kelihatan.
       (document.activeElement as HTMLElement | null)?.blur();
-      window.scrollTo(0, 0);
       const user = { token: res.access_token, username: res.username, role: res.role };
       // Disimpan sebelum animasinya, supaya memuat ulang di tengah animasi tidak minta login lagi.
       setStoredAuth(user);
+      prefetchApps(user.token);
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       const stage = stageRef.current;
       if (stage && !reduced) {
@@ -68,6 +76,9 @@ export default function LoginPage({ onLogin, notice }: Props) {
       }
       setWelcome(res.username);
       await new Promise((r) => setTimeout(r, reduced ? WELCOME_REDUCED_MS : WELCOME_MS));
+      await fadeDone(stage);
+      // Baru digulir ke atas di sini: kalau di awal, halamannya melompat sebelum gambarnya melebar.
+      window.scrollTo(0, 0);
       onLogin(user);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login gagal");
@@ -85,7 +96,7 @@ export default function LoginPage({ onLogin, notice }: Props) {
           <div role="status">
             {welcome && (
               <p className="login-welcome font-display">
-                Selamat datang, <span>{welcome}</span>
+                Selamat datang, <span className={welcome.length > 12 ? "is-long" : undefined}>{welcome}</span>
               </p>
             )}
           </div>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronRight, LogOut } from "lucide-react";
-import { api, type AuthUser, type PortalApp } from "../lib/api";
+import { type AuthUser, loadApps, type PortalApp } from "../lib/api";
 import AdminPanel from "../components/AdminPanel";
 import AppIcon from "../components/AppIcon";
 import logoFull from "../assets/logo-full.png";
@@ -18,8 +18,7 @@ export default function DashboardPage({ auth, onLogout }: Props) {
   const load = useCallback(() => {
     setLoading(true);
     setError("");
-    api
-      .myApps(auth.token)
+    loadApps(auth.token)
       .then(setApps)
       .catch((err) => setError(err instanceof Error ? err.message : "Gagal memuat daftar aplikasi"))
       .finally(() => setLoading(false));
