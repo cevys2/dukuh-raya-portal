@@ -26,6 +26,8 @@ export default function App() {
   // Read once on mount - the hand-off below strips nothing from the URL, but a
   // logout would otherwise re-arm it against a stale target.
   const [redirectTarget] = useState(getRedirectTarget);
+  // Halaman aplikasi muncul perlahan hanya sesudah login, bukan tiap kali dimuat ulang.
+  const [freshLogin, setFreshLogin] = useState(false);
   const [handOffError, setHandOffError] = useState("");
   const handingOff = Boolean(auth && redirectTarget);
 
@@ -73,9 +75,10 @@ export default function App() {
     };
   }, [auth]);
 
+  // Sesinya sudah disimpan LoginPage, sebelum animasi masuknya jalan.
   function onLogin(user: AuthUser) {
-    setStoredAuth(user);
     setNotice("");
+    setFreshLogin(true);
     setAuth(user);
   }
 
@@ -93,5 +96,9 @@ export default function App() {
     return handOffError ? <p role="alert" className="note note-error m-6">{handOffError}</p> : null;
   }
 
-  return <DashboardPage auth={auth} onLogout={onLogout} />;
+  return (
+    <div className={freshLogin ? "page-enter" : undefined}>
+      <DashboardPage auth={auth} onLogout={onLogout} />
+    </div>
+  );
 }
