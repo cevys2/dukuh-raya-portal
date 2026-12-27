@@ -15,7 +15,9 @@ class Settings(BaseSettings):
     # access everything" work.
     jwt_secret: str
     jwt_algorithm: str = "HS256"
-    access_token_expire_minutes: int = 60 * 8
+    # Satu hari kerja, dari pagi sampai lembur. Angkanya sama dengan SESSION_TIMEOUT_MS di
+    # frontend Portal dan Katalog Harga.
+    access_token_expire_minutes: int = 60 * 12
 
     cors_origins: str = "http://localhost:5174,http://127.0.0.1:5174"
 

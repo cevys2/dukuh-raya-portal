@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import {
-  api, SESSION_EXPIRED_EVENT, getStoredAuth, isAllowedRedirect, isTokenExpired, setStoredAuth, touchSession, type AuthUser,
+  api, SESSION_EXPIRED_EVENT, getStoredAuth, isAllowedRedirect, isTokenExpired, setStoredAuth, touchSession, wasJustActive,
+  type AuthUser,
 } from "./lib/api";
 import LoginPage from "./pages/LoginPage";
 import DashboardPage from "./pages/DashboardPage";
@@ -15,14 +16,9 @@ function getRedirectTarget(): string | null {
 
 const SESSION_NOTICE = "Sesi kamu sudah habis. Silakan masuk lagi.";
 
-// Dibaca sekali di luar komponen: getStoredAuth() menghapus sesi yang kedaluwarsa, jadi "tadi
-// ada sesi" harus dicatat sebelum dia dipanggil.
-const hadSession = localStorage.getItem("portal_auth") !== null;
-const initialAuth = getStoredAuth();
-
 export default function App() {
-  const [auth, setAuth] = useState<AuthUser | null>(initialAuth);
-  const [notice, setNotice] = useState(hadSession && !initialAuth ? SESSION_NOTICE : "");
+  const [auth, setAuth] = useState<AuthUser | null>(getStoredAuth);
+  const [notice, setNotice] = useState("");
   // Read once on mount - the hand-off below strips nothing from the URL, but a
   // logout would otherwise re-arm it against a stale target.
   const [redirectTarget] = useState(getRedirectTarget);
@@ -56,9 +52,11 @@ export default function App() {
   useEffect(() => {
     if (!auth) return;
     const expire = () => {
+      // Pesannya cuma untuk yang terlempar di tengah pemakaian. Yang kembali setelah lama pergi
+      // cukup melihat form login biasa.
+      if (wasJustActive()) setNotice(SESSION_NOTICE);
       setStoredAuth(null);
       setAuth(null);
-      setNotice(SESSION_NOTICE);
     };
     const tick = () => (isTokenExpired(auth.token) ? expire() : touchSession());
     tick();
