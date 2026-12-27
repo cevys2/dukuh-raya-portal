@@ -235,40 +235,40 @@ body {
   animation: wake-in 500ms 1300ms ease-out both;
 }
 
-/* Tangan: porosnya di siku, di luar gambar kanan bawah. */
+/* Tangan: porosnya di siku, di luar gambar sebelah kiri. */
 .hand {
-  @apply absolute bottom-0 right-0 h-[46vh] overflow-visible lg:h-[54vh];
+  @apply absolute bottom-[9vh] left-[24vw] h-[24vh] overflow-visible lg:bottom-[7vh] lg:left-[9vw] lg:h-[38vh];
 }
 .hand-arm {
-  transform-origin: 790px 1090px;
+  transform-origin: -330px 260px;
   animation:
     hand-swing 620ms 400ms both,
     hand-lower 400ms 1950ms ease-in forwards;
 }
 .hand-thumb {
-  transform-origin: 350px 610px;
+  transform-origin: 170px 170px;
   animation: thumb-up 420ms 520ms both;
 }
 .hand-finger {
-  transform-origin: 150px 0;
+  transform-origin: 200px 0;
   animation: finger-curl 200ms ease-out both;
 }
 @keyframes hand-swing {
-  0% { transform: rotate(62deg) scale(1.25); animation-timing-function: cubic-bezier(0.3, 0.2, 0.4, 1); }
-  48% { transform: rotate(-6deg); animation-timing-function: ease-in-out; }
-  74% { transform: rotate(1.8deg); animation-timing-function: ease-in-out; }
+  0% { transform: rotate(58deg); animation-timing-function: cubic-bezier(0.3, 0.2, 0.4, 1); }
+  48% { transform: rotate(-7deg); animation-timing-function: ease-in-out; }
+  74% { transform: rotate(2deg); animation-timing-function: ease-in-out; }
   100% { transform: none; }
 }
 @keyframes hand-lower {
-  to { transform: rotate(-14deg) translateY(320px); }
+  to { transform: rotate(50deg); }
 }
 @keyframes thumb-up {
-  0% { transform: rotate(-68deg) scale(0.8); animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1); }
-  60% { transform: rotate(7deg); animation-timing-function: ease-in-out; }
+  0% { transform: rotate(62deg) scale(0.75); animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1); }
+  60% { transform: rotate(-9deg); animation-timing-function: ease-in-out; }
   100% { transform: none; }
 }
 @keyframes finger-curl {
-  from { transform: scaleX(0.45); }
+  from { transform: scaleX(1.4); }
 }
 @keyframes welcome-in {
   from { opacity: 0; transform: translateY(16px); }
