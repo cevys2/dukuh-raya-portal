@@ -60,7 +60,7 @@ def get_current_user(
 ) -> dict:
     """Baca token dari /auth/login, lalu cocokkan dengan akunnya yang SEKARANG di database.
 
-    Token berlaku 8 jam. Tanpa pencocokan ini, akun yang sudah dihapus atau diganti
+    Token berlaku 12 jam. Tanpa pencocokan ini, akun yang sudah dihapus atau diganti
     password-nya tetap bisa dipakai sampai token lamanya habis.
     """
     if not creds or creds.scheme.lower() != "bearer":
@@ -79,7 +79,7 @@ def get_current_user(
         row = conn.execute(
             text("SELECT password_hash, role FROM users WHERE username = :u"), {"u": username}
         ).fetchone()
-    # Token yang terbit sebelum `pv` ada tidak membawanya. Itu habis sendiri dalam 8 jam;
+    # Token yang terbit sebelum `pv` ada tidak membawanya. Itu habis sendiri dalam hitungan jam;
     # menolaknya cuma akan mengeluarkan semua orang di tengah kerja.
     pv = payload.get("pv")
     if not row or (pv is not None and not hmac.compare_digest(str(pv), sidik_password(row[0]))):

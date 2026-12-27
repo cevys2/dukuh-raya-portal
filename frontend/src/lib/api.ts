@@ -16,7 +16,10 @@ export function isAllowedRedirect(url: string): boolean {
   }
 }
 
-const SESSION_TIMEOUT_MS = 10 * 60 * 1000; // 10 menit, sama seperti aplikasi lain
+// Sesi yang ditinggal selama ini harus login lagi. Disamakan dengan umur token (12 jam) supaya
+// orang cukup masuk sekali sehari. Dulu 10 menit: tab Portal yang ditinggal sebentar untuk
+// bekerja di Katalog Harga sudah dianggap habis.
+const SESSION_TIMEOUT_MS = 12 * 60 * 60 * 1000;
 
 export type AuthUser = { username: string; role: string; token: string };
 
@@ -45,7 +48,7 @@ export type AccessGrant = {
   role: string;
 };
 
-/** Token Portal berlaku 8 jam. Token yang sudah lewat ditolak server, jadi jangan dipakai lagi. */
+/** Token Portal berlaku 12 jam. Token yang sudah lewat ditolak server, jadi jangan dipakai lagi. */
 export function isTokenExpired(token: string): boolean {
   try {
     const body = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
@@ -84,6 +87,11 @@ export function setStoredAuth(user: AuthUser | null) {
     localStorage.setItem("portal_auth", JSON.stringify(user));
     localStorage.setItem("portal_auth_last_seen", String(Date.now()));
   }
+}
+
+/** Halamannya masih terbuka dan dipakai barusan (touchSession jalan tiap 30 detik)? */
+export function wasJustActive(): boolean {
+  return Date.now() - Number(localStorage.getItem("portal_auth_last_seen")) < 5 * 60 * 1000;
 }
 
 export function touchSession() {
