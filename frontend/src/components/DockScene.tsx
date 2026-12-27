@@ -43,6 +43,10 @@ export default function DockScene({ depart }: { depart: boolean }) {
 
       {/* Kapal ferry (KMP), digambar pada posisi terapung */}
       <g className="dock-sail">
+        {/* Riak di belakang buritan, baru kelihatan waktu kapal berlayar */}
+        <g className="dock-wake" stroke="#9cc7ea" strokeWidth="3" strokeLinecap="round">
+          <path d="M20 146H150M60 156H160M96 166H164" />
+        </g>
         <g className="dock-ship">
           <path fill="#dfe7ef" d="M250 62H520V84H250Z" />
           <path fill="#fff" d="M290 42H500V62H290Z" />
@@ -71,7 +75,7 @@ export default function DockScene({ depart }: { depart: boolean }) {
       </g>
 
       {/* Laut di luar dock, juga di depan lambung, lalu pintu dock-nya */}
-      <rect x="700" y="140" width="100" height="120" fill="#2f78b7" fillOpacity="0.6" />
+      <rect x="700" y="140" width="100" height="120" fill="#2f78b7" fillOpacity="0.4" />
       <rect x="700" y="140" width="100" height="2" fill="#9cc7ea" />
       <g clipPath="url(#gate)">
         <rect className="dock-gate" x="700" y="100" width="16" height="160" fill="#c9974c" />
